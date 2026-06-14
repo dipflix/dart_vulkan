@@ -25,55 +25,7 @@ if(NOT ANDROID AND NOT IOS)
   set(GLFW_BUILD_TESTS    OFF CACHE BOOL "" FORCE)
   set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 
-  FetchContent_Declare(
-    imgui
-    GIT_REPOSITORY https://github.com/ocornut/imgui.git
-    GIT_TAG        v1.91.6
-    GIT_SHALLOW    TRUE
-  )
-
-  FetchContent_Declare(
-    imguizmo
-    GIT_REPOSITORY https://github.com/CedricGuillemet/ImGuizmo.git
-    GIT_TAG        master
-    GIT_SHALLOW    TRUE
-  )
-
-  FetchContent_MakeAvailable(glfw imgui)
-
-  # Only download imguizmo sources — skip its own CMakeLists.txt
-  # (which tries to build demo targets that need imgui on the include path).
-  FetchContent_GetProperties(imguizmo)
-  if(NOT imguizmo_POPULATED)
-    FetchContent_Populate(imguizmo)
-  endif()
-
-  # ImGui compiled as a static lib (shared state inside vkb_game)
-  add_library(imgui_vkb STATIC
-    ${imgui_SOURCE_DIR}/imgui.cpp
-    ${imgui_SOURCE_DIR}/imgui_draw.cpp
-    ${imgui_SOURCE_DIR}/imgui_tables.cpp
-    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
-    ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
-    ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
-  )
-  target_include_directories(imgui_vkb PUBLIC
-    ${imgui_SOURCE_DIR}
-    ${imgui_SOURCE_DIR}/backends
-  )
-  target_link_libraries(imgui_vkb PUBLIC Vulkan::Vulkan glfw)
-
-  # ImGuizmo — newer repo layout has sources in src/
-  if(EXISTS "${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp")
-    set(IMGUIZMO_SRC "${imguizmo_SOURCE_DIR}/src")
-  else()
-    set(IMGUIZMO_SRC "${imguizmo_SOURCE_DIR}")
-  endif()
-  add_library(imguizmo_vkb STATIC
-    ${IMGUIZMO_SRC}/ImGuizmo.cpp
-  )
-  target_include_directories(imguizmo_vkb PUBLIC ${IMGUIZMO_SRC})
-  target_link_libraries(imguizmo_vkb PUBLIC imgui_vkb)
+  FetchContent_MakeAvailable(glfw)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -143,19 +95,18 @@ add_subdirectory(
 )
 
 # ---------------------------------------------------------------------------
-# High-level game library (window + 2D renderer)
+# High-level game library (window + 2D/3D renderer)
 # ---------------------------------------------------------------------------
 if(NOT ANDROID AND NOT IOS)
   add_library(vkb_game SHARED
     src/vkb_window.cpp
     src/vkb_renderer2d.cpp
     src/vkb_renderer3d.cpp
-    src/vkb_imgui.cpp
   )
   target_include_directories(vkb_game PRIVATE include
     "${CMAKE_SOURCE_DIR}/../packages/vulkan_bridge/native/include"
   )
-  target_link_libraries(vkb_game PRIVATE Vulkan::Vulkan glfw imgui_vkb imguizmo_vkb)
+  target_link_libraries(vkb_game PRIVATE Vulkan::Vulkan glfw)
 
   if(APPLE)
     target_link_libraries(vkb_game PRIVATE

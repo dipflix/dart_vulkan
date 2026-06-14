@@ -18,10 +18,6 @@
 #define GLFW_INCLUDE_NONE
 #define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_vulkan.h"
-#include "ImGuizmo.h"  // resolved via target_include_directories on imguizmo_vkb
 #endif
 
 /* ---- constants ----------------------------------------------------------- */
@@ -174,13 +170,6 @@ struct VkbRenderer3D_T {
   uint32_t ring_vertex_offset = 0;   // in vertices
   uint32_t ring_index_offset  = 0;   // in uint16s
   uint32_t ring_instance_offset = 1; // slot zero is identity
-
-  /* ImGui / ImGuizmo (desktop only) */
-#if !defined(__ANDROID__)
-  GLFWwindow*      glfw_window  = nullptr;
-#endif
-  VkDescriptorPool imgui_pool   = VK_NULL_HANDLE;
-  bool             imgui_ready  = false;
 
   /* Offscreen mode (no surface / swapchain — renders to a host-readable buffer) */
   bool          is_offscreen     = false;
@@ -449,47 +438,6 @@ int32_t vkb_renderer3d_create(void*          glfw_window,
   rc = finish_renderer_init(r);
   if (rc) { delete r; return rc; }
 
-  /* ImGui initialization */
-  r->glfw_window = glfw;
-  {
-    VkDescriptorPoolSize ps = { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 16 };
-    VkDescriptorPoolCreateInfo pci = { VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO };
-    pci.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-    pci.maxSets = 16; pci.poolSizeCount = 1; pci.pPoolSizes = &ps;
-    vkCreateDescriptorPool(r->device, &pci, nullptr, &r->imgui_pool);
-  }
-  IMGUI_CHECKVERSION();
-  ImGui::CreateContext();
-  ImGui::StyleColorsDark();
-  auto& st = ImGui::GetStyle();
-  st.WindowRounding  = 5.0f; st.FrameRounding  = 3.0f;
-  st.WindowBorderSize = 1.0f; st.Alpha          = 0.96f;
-  /* tweak palette to a dark-editor feel */
-  auto* c = st.Colors;
-  c[ImGuiCol_WindowBg]     = {0.10f,0.10f,0.12f,0.97f};
-  c[ImGuiCol_Header]       = {0.20f,0.40f,0.70f,0.70f};
-  c[ImGuiCol_HeaderHovered]= {0.26f,0.50f,0.90f,0.80f};
-  c[ImGuiCol_HeaderActive] = {0.26f,0.53f,1.00f,1.00f};
-  c[ImGuiCol_FrameBg]      = {0.16f,0.16f,0.20f,1.00f};
-  c[ImGuiCol_Button]       = {0.22f,0.40f,0.65f,1.00f};
-  c[ImGuiCol_ButtonHovered]= {0.30f,0.52f,0.82f,1.00f};
-  c[ImGuiCol_TitleBg]      = {0.08f,0.08f,0.10f,1.00f};
-  c[ImGuiCol_TitleBgActive]= {0.14f,0.27f,0.50f,1.00f};
-  c[ImGuiCol_Tab]          = {0.14f,0.22f,0.36f,1.00f};
-  c[ImGuiCol_TabActive]    = {0.22f,0.40f,0.70f,1.00f};
-
-  ImGui_ImplGlfw_InitForVulkan(glfw, true);
-  ImGui_ImplVulkan_InitInfo ii = {};
-  ii.Instance = r->instance; ii.PhysicalDevice = r->physical_device;
-  ii.Device   = r->device;   ii.QueueFamily    = r->gfx_family;
-  ii.Queue    = r->graphics_queue; ii.DescriptorPool = r->imgui_pool;
-  ii.RenderPass    = r->render_pass;
-  ii.MinImageCount = (uint32_t)r->sc_images.size();
-  ii.ImageCount    = (uint32_t)r->sc_images.size();
-  ii.MSAASamples   = VK_SAMPLE_COUNT_1_BIT;
-  ImGui_ImplVulkan_Init(&ii);
-  r->imgui_ready = true;
-
   *out = r;
   return VKB_SUCCESS;
 }
@@ -498,16 +446,6 @@ int32_t vkb_renderer3d_create(void*          glfw_window,
 void vkb_renderer3d_destroy(VkbRenderer3D r) {
   if (!r) return;
   vkDeviceWaitIdle(r->device);
-#if !defined(__ANDROID__)
-  if (r->imgui_ready) {
-    ImGui_ImplVulkan_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
-    ImGui::DestroyContext();
-    r->imgui_ready = false;
-  }
-#endif
-  if (r->imgui_pool != VK_NULL_HANDLE)
-    vkDestroyDescriptorPool(r->device, r->imgui_pool, nullptr);
   vkDestroyFence(r->device,     r->in_flight_fence, nullptr);
   vkDestroySemaphore(r->device, r->render_finished,  nullptr);
   vkDestroySemaphore(r->device, r->image_available,  nullptr);
@@ -649,15 +587,6 @@ int32_t vkb_renderer3d_begin_frame(VkbRenderer3D r) {
   r->ring_index_offset  = 0;
   r->ring_instance_offset = 1;
   r->in_frame = true;
-#if !defined(__ANDROID__)
-  if (r->imgui_ready) {
-    ImGui_ImplVulkan_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
-    ImGui::NewFrame();
-    ImGuizmo::SetOrthographic(false);
-    ImGuizmo::BeginFrame();
-  }
-#endif
   return VKB_SUCCESS;
 }
 
@@ -832,12 +761,6 @@ int32_t vkb_renderer3d_end_frame(VkbRenderer3D r) {
   }
 
   VkCommandBuffer cmd = r->command_buffers[r->current_image];
-#if !defined(__ANDROID__)
-  if (r->imgui_ready) {
-    ImGui::Render();
-    ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
-  }
-#endif
   vkCmdEndRenderPass(cmd);
   vkEndCommandBuffer(cmd);
 
@@ -875,10 +798,6 @@ int32_t vkb_renderer3d_resize(VkbRenderer3D r, int32_t w, int32_t h) {
 #endif
   tear_swapchain(r);
   int32_t rc = build_swapchain(r, w, h);
-#if !defined(__ANDROID__)
-  if (rc == VKB_SUCCESS && r->imgui_ready)
-    ImGui_ImplVulkan_SetMinImageCount((uint32_t)r->sc_images.size());
-#endif
   return rc;
 }
 
@@ -1180,7 +1099,8 @@ static int32_t build_pipeline(VkbRenderer3D r, const char* vp, const char* fp) {
     VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO };
   rast.polygonMode = VK_POLYGON_MODE_FILL;
   rast.cullMode    = VK_CULL_MODE_BACK_BIT;
-  rast.frontFace   = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+  // A negative-height Vulkan viewport flips framebuffer-space winding.
+  rast.frontFace   = VK_FRONT_FACE_CLOCKWISE;
   rast.lineWidth   = 1.0f;
 
   VkPipelineMultisampleStateCreateInfo ms = {
@@ -1311,7 +1231,8 @@ static int32_t build_pipeline_from_bytes(VkbRenderer3D r,
   VkPipelineRasterizationStateCreateInfo rast = {
     VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO };
   rast.polygonMode = VK_POLYGON_MODE_FILL; rast.cullMode = VK_CULL_MODE_BACK_BIT;
-  rast.frontFace   = VK_FRONT_FACE_COUNTER_CLOCKWISE; rast.lineWidth = 1.0f;
+  // A negative-height Vulkan viewport flips framebuffer-space winding.
+  rast.frontFace   = VK_FRONT_FACE_CLOCKWISE; rast.lineWidth = 1.0f;
   VkPipelineMultisampleStateCreateInfo ms = {
     VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO };
   ms.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;

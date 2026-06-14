@@ -6,7 +6,6 @@ import 'camera.dart';
 import 'ffi/game_bindings.dart';
 import 'ffi/renderer3d_bindings.dart';
 import 'game_window.dart';
-import 'imgui.dart';
 import 'input.dart';
 import 'input_rx.dart';
 import 'renderer3d.dart';
@@ -23,7 +22,7 @@ import 'renderer3d.dart';
 ///   }
 ///
 ///   @override
-///   void onUpdate(double dt) { /* physics, input … */ }
+///   void onUpdate(double dt) { /* physics, input... */ }
 ///
 ///   @override
 ///   void onRender(Renderer3D r, Camera camera, double aspect) {
@@ -35,9 +34,9 @@ import 'renderer3d.dart';
 /// void main() => MyGame().run();
 /// ```
 abstract class Game {
-  late GameWindow    _window;
-  late Renderer3D    _renderer;
-  late GameBindings  _gameBindings;
+  late GameWindow _window;
+  late Renderer3D _renderer;
+  late GameBindings _gameBindings;
   late Renderer3DBindings _r3dBindings;
 
   final camera = Camera();
@@ -55,34 +54,23 @@ abstract class Game {
   /// Called when the window is resized.
   void onResize(int width, int height) {}
 
-  /// Override to draw Dear ImGui panels each frame.
-  /// Called between [onRender] and [Renderer3D.endFrame].
-  void onImGui() {}
-
   // ---- Entry point --------------------------------------------------------
 
   Future<void> run({
-    String title  = 'dart_vulkan 3D',
-    int    width  = 1280,
-    int    height = 720,
+    String title = 'dart_vulkan 3D',
+    int width = 1280,
+    int height = 720,
   }) async {
-    final lib  = _openGameLib();
+    final lib = _openGameLib();
     _gameBindings = GameBindings(lib);
-    _r3dBindings  = Renderer3DBindings(lib);
-    ImGui.init(lib);
-    if (!ImGui.available) {
-      // ignore: avoid_print
-      print('\n[dart_vulkan] *** ImGui UI disabled — vkb_game.dll was built without ImGui ***');
-      // ignore: avoid_print
-      print('[dart_vulkan] Rebuild native libs to enable editor panels:');
-      // ignore: avoid_print
-      print('[dart_vulkan]   Windows : .\\scripts\\build_native.ps1');
-      // ignore: avoid_print
-      print('[dart_vulkan]   Linux/macOS: ./scripts/build_native.sh\n');
-    }
-
-    _window = GameWindow.create(_gameBindings, lib,
-        title: title, width: width, height: height);
+    _r3dBindings = Renderer3DBindings(lib);
+    _window = GameWindow.create(
+      _gameBindings,
+      lib,
+      title: title,
+      width: width,
+      height: height,
+    );
 
     final shaderDir = _shaderDir();
     _renderer = Renderer3D.create(
@@ -117,8 +105,8 @@ abstract class Game {
       await Future.microtask(() {});
 
       final now = DateTime.now().microsecondsSinceEpoch;
-      final dt  = (now - lastTime) / 1e6;
-      lastTime  = now;
+      final dt = (now - lastTime) / 1e6;
+      lastTime = now;
 
       onUpdate(dt);
 
@@ -127,7 +115,6 @@ abstract class Game {
       if (w > 0 && h > 0) {
         if (_renderer.beginFrame()) {
           onRender(_renderer, camera, w / h.toDouble());
-          onImGui();
           _renderer.endFrame();
         }
         if (_renderer.needsResize) {
@@ -145,7 +132,7 @@ abstract class Game {
   }
 
   // ---- Accessors ----------------------------------------------------------
-  GameWindow get window   => _window;
+  GameWindow get window => _window;
   Renderer3D get renderer => _renderer;
 }
 
@@ -153,26 +140,33 @@ abstract class Game {
 
 /// Gets the raw GLFWwindow* from the window handle via vkb_window_get_glfw_handle.
 ffi.Pointer<ffi.Void> _glfwHandle(ffi.DynamicLibrary lib, GameWindow window) {
-  final fn = lib.lookupFunction<
-    ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>),
-    ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>)
-  >('vkb_window_get_glfw_handle');
+  final fn = lib
+      .lookupFunction<
+        ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>),
+        ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>)
+      >('vkb_window_get_glfw_handle');
   return fn(window.handle.cast());
 }
 
 ffi.DynamicLibrary _openGameLib() {
-  if (Platform.isWindows) return ffi.DynamicLibrary.open(_resolveLib('vkb_game.dll'));
-  if (Platform.isLinux)   return ffi.DynamicLibrary.open(_resolveLib('libvkb_game.so'));
-  if (Platform.isMacOS)   return ffi.DynamicLibrary.open(_resolveLib('libvkb_game.dylib'));
+  if (Platform.isWindows) {
+    return ffi.DynamicLibrary.open(_resolveLib('vkb_game.dll'));
+  }
+  if (Platform.isLinux) {
+    return ffi.DynamicLibrary.open(_resolveLib('libvkb_game.so'));
+  }
+  if (Platform.isMacOS) {
+    return ffi.DynamicLibrary.open(_resolveLib('libvkb_game.dylib'));
+  }
   if (Platform.isIOS || Platform.isAndroid) return ffi.DynamicLibrary.process();
   throw UnsupportedError('Unsupported platform: ${Platform.operatingSystem}');
 }
 
 String _resolveLib(String filename) {
   final scriptDir = path.dirname(Platform.script.toFilePath());
-  final pkgRoot   = path.normalize(path.join(scriptDir, '..'));
+  final pkgRoot = path.normalize(path.join(scriptDir, '..'));
   final nativeDir = path.join(pkgRoot, 'lib', 'native');
-  final flat      = path.join(nativeDir, filename);
+  final flat = path.join(nativeDir, filename);
   if (File(flat).existsSync()) return flat;
   for (final cfg in ['Release', 'RelWithDebInfo', 'Debug']) {
     final sub = path.join(nativeDir, cfg, filename);
@@ -183,6 +177,6 @@ String _resolveLib(String filename) {
 
 String _shaderDir() {
   final scriptDir = path.dirname(Platform.script.toFilePath());
-  final pkgRoot   = path.normalize(path.join(scriptDir, '..'));
+  final pkgRoot = path.normalize(path.join(scriptDir, '..'));
   return path.join(pkgRoot, 'assets', 'shaders');
 }

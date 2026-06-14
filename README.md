@@ -2,7 +2,7 @@
 
 An experimental cross-platform graphics engine built with **Dart** and
 **Vulkan**. The project combines a high-level Dart API, a native C++17
-renderer, an FFI bridge, GLFW windowing, Dear ImGui/ImGuizmo, and Flutter
+renderer, an FFI bridge, GLFW windowing, and Flutter
 integration.
 
 > This project is under active development and is not yet intended for
@@ -19,9 +19,7 @@ integration.
 - Vulkan-capable GPU enumeration and selection;
 - offscreen rendering and pixel readback;
 - hierarchical scenes with JSON serialization;
-- Dear ImGui and ImGuizmo integration;
-- a scene editor with object selection, transform gizmos, undo, play mode,
-  and scene saving;
+- scene primitives and serialization used by the companion Flutter editor;
 - a Flutter widget for displaying Vulkan content beneath regular Flutter UI;
 - the low-level `vulkan_bridge` package for direct Vulkan access through FFI.
 
@@ -32,7 +30,6 @@ The repository contains three standalone applications:
 | Command | Description |
 | --- | --- |
 | `dart run bin/dart_vulkan.dart` | 3D FPS scene with procedural objects |
-| `dart run bin/editor.dart` | ImGui and ImGuizmo scene editor |
 | `dart run bin/minecraft.dart` | Voxel sandbox with chunks, terrain generation, and editable blocks |
 
 A Flutter example with Vulkan rendering, GPU selection, and benchmark controls
@@ -48,12 +45,26 @@ is available in `packages/flutter_vulkan/example`.
   - Visual Studio 2022 or Build Tools on Windows;
   - GCC or Clang on Linux;
   - Clang and MoltenVK on macOS;
-- Git, used by CMake to fetch GLFW, Dear ImGui, and ImGuizmo.
+- Git, used by CMake to fetch GLFW.
 
 The `VULKAN_SDK` environment variable should point to the installed Vulkan
 SDK. Vulkan and XCB development headers are also required on Linux.
 
 ## Quick Start
+
+Install the project generator:
+
+```bash
+dart pub global activate --source git https://github.com/dipflix/dart_vulkan.git
+```
+
+Create a complete 3D project:
+
+```bash
+vulkan_create my_game --3d
+cd my_game
+dart run bin/main.dart
+```
 
 Install the Dart dependencies:
 
@@ -141,7 +152,6 @@ handles swapchain resizing, and invokes the following lifecycle methods:
 - `onLoad()` loads resources before the game loop starts;
 - `onUpdate(dt)` updates game state every frame;
 - `onRender(renderer, camera, aspect)` submits rendering commands;
-- `onImGui()` builds the Dear ImGui interface;
 - `onResize(width, height)` handles window size changes.
 
 ## Architecture
@@ -163,7 +173,7 @@ dart_vulkan/
 ├── native/
 │   ├── include/                 # public C API
 │   ├── shaders/                 # GLSL shaders
-│   ├── src/                     # C++17, Vulkan, GLFW, and ImGui
+│   ├── src/                     # C++17, Vulkan, and GLFW
 │   └── CMakeLists.txt
 ├── packages/
 │   ├── vulkan_bridge/           # low-level Vulkan FFI package
@@ -178,7 +188,7 @@ The native code is divided into two main libraries:
 | Library | Purpose |
 | --- | --- |
 | `vulkan_bridge` | Vulkan instance, physical device, logical device, surface, and swapchain wrappers |
-| `vkb_game` | GLFW windowing, input, 2D/3D renderers, ImGui, and ImGuizmo |
+| `vkb_game` | GLFW windowing, input, and 2D/3D renderers |
 
 Use the following import as the main entry point for Dart applications:
 
@@ -186,13 +196,14 @@ Use the following import as the main entry point for Dart applications:
 import 'package:dart_vulkan/dart_vulkan.dart';
 ```
 
-## Scene Editor
+## Flutter Scene Editor
 
-The editor loads `scene.json` from the project root and supports:
+The companion editor lives in the separate `flutter_game_editor` project. It
+loads `scene.json` and supports:
 
 - object hierarchy;
 - single and multiple object selection;
-- translation, rotation, and scaling through ImGuizmo;
+- translation, rotation, and scaling;
 - adding, removing, and duplicating objects;
 - undo history;
 - scene saving;
@@ -249,8 +260,6 @@ dart test
 - C++17;
 - CMake;
 - GLFW;
-- Dear ImGui;
-- ImGuizmo;
 - Flutter;
 - RxDart;
 - GLSL and SPIR-V.

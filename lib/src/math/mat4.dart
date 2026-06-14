@@ -8,12 +8,8 @@ class Mat4 {
 
   Mat4._(List<double> m) : _m = m;
 
-  factory Mat4.identity() => Mat4._([
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, 0, 1, 0,
-    0, 0, 0, 1,
-  ]);
+  factory Mat4.identity() =>
+      Mat4._([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
   factory Mat4.zero() => Mat4._(List.filled(16, 0.0));
 
@@ -36,19 +32,28 @@ class Mat4 {
     required double bottom,
     required double top,
     double near = -1,
-    double far  = 1,
+    double far = 1,
   }) {
     final rl = 1.0 / (right - left);
     final tb = 1.0 / (top - bottom);
     final fn = 1.0 / (far - near);
     return Mat4._([
-       2 * rl,        0,         0, 0,
-            0,   2 * tb,         0, 0,
-            0,        0,    -2*fn, 0,
+      2 * rl,
+      0,
+      0,
+      0,
+      0,
+      2 * tb,
+      0,
+      0,
+      0,
+      0,
+      -2 * fn,
+      0,
       -(right + left) * rl,
       -(top + bottom) * tb,
-      -(far + near)   * fn,
-       1,
+      -(far + near) * fn,
+      1,
     ]);
   }
 
@@ -60,70 +65,72 @@ class Mat4 {
   }) {
     final f = 1.0 / math.tan(fovRadians / 2.0);
     final nf = 1.0 / (near - far);
+    // Vulkan Y conversion is handled by the negative-height viewport.
     return Mat4._([
-      f / aspect, 0,                       0,  0,
-               0, f,                       0,  0,
-               0, 0, (far + near) * nf,       -1,
-               0, 0, 2 * far * near * nf,       0,
+      f / aspect,
+      0,
+      0,
+      0,
+      0,
+      f,
+      0,
+      0,
+      0,
+      0,
+      (far + near) * nf,
+      -1,
+      0,
+      0,
+      2 * far * near * nf,
+      0,
     ]);
   }
 
-  factory Mat4.translation(Vec3 v) => Mat4._([
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, 0, 1, 0,
-    v.x, v.y, v.z, 1,
-  ]);
+  factory Mat4.translation(Vec3 v) =>
+      Mat4._([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, v.x, v.y, v.z, 1]);
 
-  factory Mat4.scale(Vec3 v) => Mat4._([
-    v.x, 0,   0,   0,
-    0,   v.y, 0,   0,
-    0,   0,   v.z, 0,
-    0,   0,   0,   1,
-  ]);
+  factory Mat4.scale(Vec3 v) =>
+      Mat4._([v.x, 0, 0, 0, 0, v.y, 0, 0, 0, 0, v.z, 0, 0, 0, 0, 1]);
 
   /// View matrix — right-handed, matches OpenGL/Vulkan convention.
   factory Mat4.lookAt(Vec3 eye, Vec3 target, Vec3 up) {
     final z = (eye - target).normalized(); // camera backward (+Z)
-    final x = up.cross(z).normalized();    // camera right   (+X)
-    final y = z.cross(x);                  // corrected up   (+Y)
+    final x = up.cross(z).normalized(); // camera right   (+X)
+    final y = z.cross(x); // corrected up   (+Y)
     return Mat4._([
-      x.x, y.x, z.x, 0,
-      x.y, y.y, z.y, 0,
-      x.z, y.z, z.z, 0,
-      -x.dot(eye), -y.dot(eye), -z.dot(eye), 1,
+      x.x,
+      y.x,
+      z.x,
+      0,
+      x.y,
+      y.y,
+      z.y,
+      0,
+      x.z,
+      y.z,
+      z.z,
+      0,
+      -x.dot(eye),
+      -y.dot(eye),
+      -z.dot(eye),
+      1,
     ]);
   }
 
   factory Mat4.rotationZ(double radians) {
     final c = math.cos(radians);
     final s = math.sin(radians);
-    return Mat4._([
-       c, s, 0, 0,
-      -s, c, 0, 0,
-       0, 0, 1, 0,
-       0, 0, 0, 1,
-    ]);
+    return Mat4._([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   }
 
   factory Mat4.rotationX(double radians) {
     final c = math.cos(radians), s = math.sin(radians);
-    return Mat4._([
-      1, 0,  0, 0,
-      0, c,  s, 0,
-      0, -s, c, 0,
-      0, 0,  0, 1,
-    ]);
+    return Mat4._([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
   }
 
   factory Mat4.rotationY(double radians) {
     final c = math.cos(radians), s = math.sin(radians);
-    return Mat4._([
-       c, 0, -s, 0,
-       0, 1,  0, 0,
-       s, 0,  c, 0,
-       0, 0,  0, 1,
-    ]);
+    return Mat4._([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]);
   }
 
   // ---- Operators ----------------------------------------------------------
@@ -148,9 +155,12 @@ class Mat4 {
   String toString() {
     final rows = List.generate(
       4,
-      (r) => [_m[r], _m[4+r], _m[8+r], _m[12+r]]
-          .map((v) => v.toStringAsFixed(3))
-          .join(', '),
+      (r) => [
+        _m[r],
+        _m[4 + r],
+        _m[8 + r],
+        _m[12 + r],
+      ].map((v) => v.toStringAsFixed(3)).join(', '),
     );
     return 'Mat4(\n  ${rows.join('\n  ')}\n)';
   }

@@ -29,6 +29,11 @@ export 'src/input_rx.dart' show RxInput, KeyEvent, MouseButtonEvent;
 export 'src/fps_camera.dart' show FpsCamera;
 export 'src/game_window.dart' show GameWindow, CursorMode;
 export 'src/color.dart' show Color;
+export 'src/project_scaffolder.dart'
+    show
+        VulkanProjectScaffolder,
+        VulkanProjectScaffoldResult,
+        VulkanProjectType;
 
 // ---- 3-D scene objects -----------------------------------------------------
 export 'src/mesh.dart' show Mesh, Vertex3D;
@@ -38,24 +43,23 @@ export 'src/transform3d.dart' show Transform3D;
 // ---- Scene graph (editor + runtime) ----------------------------------------
 export 'src/scene/scene_node.dart' show SceneNode, MeshType;
 export 'src/scene/scene.dart' show Scene;
+export 'src/scene/behaviour.dart'
+    show
+        Behaviour,
+        NodeProxy,
+        GameScript,
+        GameScriptFactory,
+        ProjectScriptRegistry,
+        ProjectScriptBehaviour,
+        RotateBehaviour,
+        BounceBehaviour,
+        OrbitBehaviour;
 
 // ---- Editor utilities -------------------------------------------------------
 export 'src/editor/gizmo.dart' show EditorGizmos;
 export 'src/editor/ray_cast.dart' show RayCaster;
 export 'src/editor/undo_stack.dart' show UndoStack, UndoEntry, UndoKind;
 export 'src/editor/editor_selection.dart' show EditorSelection;
-export 'src/editor/name_buffer.dart' show NameBuffer;
-
-// ---- Dear ImGui + ImGuizmo --------------------------------------------------
-export 'src/imgui.dart'
-    show
-        ImGui,
-        ImGuizmo,
-        GuizmoOp,
-        GuizmoMode,
-        ImGuiCond,
-        ImGuiWinFlags,
-        ImGuiCol;
 
 // ---- Math ------------------------------------------------------------------
 export 'src/math/vec2.dart' show Vec2;

@@ -1,9 +1,9 @@
 import '../scene/scene_node.dart';
 
-enum UndoKind { add, delete, transform }
+enum UndoKind { add, delete, transform, behaviours }
 
 class UndoEntry {
-  final UndoKind  kind;
+  final UndoKind kind;
   final SceneNode snapshot; // full node state *before* the action
   const UndoEntry(this.kind, this.snapshot);
 }
@@ -15,7 +15,7 @@ class UndoStack {
   final _entries = <UndoEntry>[];
 
   bool get canUndo => _entries.isNotEmpty;
-  int  get length  => _entries.length;
+  int get length => _entries.length;
 
   void push(UndoKind kind, SceneNode snapshot) {
     _entries.add(UndoEntry(kind, snapshot));
