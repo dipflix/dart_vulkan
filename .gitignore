@@ -1,0 +1,33 @@
+# Dart / Pub
+.dart_tool/
+.packages
+pubspec.lock
+build/
+coverage/
+doc/api/
+
+# Sub-packages live in their own repos
+packages/
+
+# Native build products
+lib/native/
+native/build/
+
+# Generated / local
+graphify-out/
+imgui.ini
+scene.json
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Tooling
+.agents/
+.claude/
+.codex/
+
+# OS
+.DS_Store
+Thumbs.db
